@@ -1,0 +1,44 @@
+# NetQuality
+
+Analitzador de qualitat de xarxa en Python. A partir de mesures guardades en un fitxer CSV, calcula la latència mitjana, el jitter i el percentatge de paquets perduts, i classifica l'estat de la connexió com a correcte, degradat o crític.
+
+Projecte final de Fonaments d'Enginyeria de Software (UAB, curs 2026–2027).
+
+## Estat
+
+En desenvolupament.
+
+## Requisits
+
+- Python 3.10 o superior
+- Dependències: `pip install -r requirements.txt`
+
+## Format del CSV
+
+Una fila per paquet enviat. El RTT és en mil·lisegons i queda buit si el paquet s'ha perdut.
+
+```
+timestamp,desti,seq,rtt_ms
+2026-12-01 10:00:00,8.8.8.8,1,23.4
+2026-12-01 10:00:02,8.8.8.8,3,
+```
+
+## Ús (previst)
+
+```
+python -m netquality.main data/exemple_correcte.csv
+```
+
+## Estructura
+
+- `netquality/`: codi del programa (lectura, mètriques, diagnòstic, informe i conversor de *ping*)
+- `tests/`: proves automàtiques
+- `data/`: fitxers CSV d'exemple
+
+## Proves
+
+```
+python -m pytest
+```
+
+
