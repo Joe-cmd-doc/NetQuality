@@ -6,7 +6,7 @@ Projecte final de Fonaments d'Enginyeria de Software (UAB, curs 2026–2027).
 
 ## Estat
 
-En desenvolupament.
+Versió beta: el flux principal funciona; falta el conversor de ping
 
 ## Requisits
 
