@@ -27,6 +27,8 @@ timestamp,desti,seq,rtt_ms
 
 ```
 python -m netquality.main data/exemple_correcte.csv
+
+python -m netquality.main data/exemple_correcte.csv --rtt 10 50
 ```
 
 ## Estructura
