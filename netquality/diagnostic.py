@@ -5,7 +5,9 @@ from netquality.models import Llindars, ResultatAnalisi
 CORRECTE = "CORRECTE"
 DEGRADAT = "DEGRADAT"
 CRITIC = "CRÍTIC"
-_GRAVETAT = {CORRECTE: 0, DEGRADAT: 1, CRITIC: 2}
+
+# Els estats ordenats de millor a pitjor
+ORDRE_ESTATS = [CORRECTE, DEGRADAT, CRITIC]
 
 
 def classificar(valor, llindar_correcte, llindar_degradat):
@@ -17,6 +19,36 @@ def classificar(valor, llindar_correcte, llindar_degradat):
     return CRITIC
 
 
+def classificar_indicadors(latencia, jitter_ms, perdua, llindars):
+    """Classifica cada indicador. Retorna parelles (nom, estat).
+
+    Els indicadors que no s'han pogut calcular (None) s'ometen.
+    """
+    indicadors = [
+        ("latència", latencia,
+         llindars.rtt_correcte, llindars.rtt_degradat),
+        ("jitter", jitter_ms,
+         llindars.jitter_correcte, llindars.jitter_degradat),
+        ("pèrdua de paquets", perdua,
+         llindars.perdua_correcta, llindars.perdua_degradada),
+    ]
+    estats = []
+    for nom, valor, llindar_correcte, llindar_degradat in indicadors:
+        if valor is not None:
+            estats.append((nom, classificar(valor, llindar_correcte,
+                                            llindar_degradat)))
+    return estats
+
+
+def estat_global(estats):
+    """Retorna el pitjor estat de la llista (CORRECTE si està buida)."""
+    pitjor = CORRECTE
+    for _, estat in estats:
+        if ORDRE_ESTATS.index(estat) > ORDRE_ESTATS.index(pitjor):
+            pitjor = estat
+    return pitjor
+
+
 def analitzar(mostres, llindars=None):
     """Calcula les mètriques i l'estat global. Retorna un ResultatAnalisi."""
     if not mostres:
@@ -24,40 +56,25 @@ def analitzar(mostres, llindars=None):
     if llindars is None:
         llindars = Llindars()
 
-    lat = latencia_mitjana(mostres)
-    jit = jitter(mostres)
-    per = percentatge_perdua(mostres)
+    latencia = latencia_mitjana(mostres)
+    jitter_ms = jitter(mostres)
+    perdua = percentatge_perdua(mostres)
 
-    indicadors = [
-        ("latència", lat, llindars.rtt_correcte, llindars.rtt_degradat),
-        ("jitter", jit, llindars.jitter_correcte, llindars.jitter_degradat),
-        ("pèrdua de paquets", per,
-         llindars.perdua_correcta, llindars.perdua_degradada),
-    ]
-
-    estats = []
-    for nom, valor, correcte, degradat in indicadors:
-        if valor is not None:  # no es pot classificar el que no es pot calcular
-            estats.append((nom, classificar(valor, correcte, degradat)))
-
-    estat = CORRECTE
-    for _, e in estats:
-        if _GRAVETAT[e] > _GRAVETAT[estat]:
-            estat = e
+    estats = classificar_indicadors(latencia, jitter_ms, perdua, llindars)
+    estat = estat_global(estats)
 
     # Els motius són els indicadors que arriben al pitjor estat
     motius = []
     if estat != CORRECTE:
         motius = [nom for nom, e in estats if e == estat]
 
-    rebuts = sum(1 for m in mostres if not m.perduda)
     return ResultatAnalisi(
         desti=mostres[0].desti,
         enviats=len(mostres),
-        rebuts=rebuts,
-        latencia=lat,
-        jitter=jit,
-        perdua=per,
+        rebuts=sum(1 for m in mostres if not m.perduda),
+        latencia=latencia,
+        jitter=jitter_ms,
+        perdua=perdua,
         estat=estat,
         motius=motius,
     )
